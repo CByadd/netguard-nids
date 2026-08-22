@@ -8,6 +8,10 @@ See [docs/architecture.md](docs/architecture.md) for the pipeline and component 
 
 ## Quickstart
 
+**No Docker? No Postgres install? On Windows, just double-click [`start.bat`](start.bat).** It only needs Python and Node.js installed — everything else (venv, dependencies, database, ML models) is set up automatically on first run, using SQLite instead of Postgres so there's no database server to install. It opens two windows (backend + frontend) and your browser at http://localhost:5173.
+
+With Docker:
+
 ```bash
 docker compose up --build
 ```
@@ -15,11 +19,7 @@ docker compose up --build
 - Backend: http://localhost:8000/api/system/health (interactive API docs at `/docs`)
 - Frontend: http://localhost:5173
 
-The database starts empty. Populate it with the real pipeline's own output — either click a scenario button in the dashboard's "Demo Mode" panel, or:
-
-```bash
-docker exec <backend-container-name> python scripts/seed_dev_data.py
-```
+Either way, the database starts empty. Populate it with the real pipeline's own output — click a scenario button in the dashboard's "Demo Mode" panel, or run `python scripts/seed_dev_data.py` (inside the backend container if using Docker: `docker exec <backend-container-name> python scripts/seed_dev_data.py`).
 
 ## Development (without Docker)
 

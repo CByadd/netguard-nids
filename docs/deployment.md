@@ -1,5 +1,13 @@
 # Deployment
 
+## No Docker, no Postgres install
+
+`start.bat` (Windows) automates the whole non-Docker setup: creates the backend venv, installs dependencies, points `DATABASE_URL` at a local SQLite file (`backend/dev.db`) instead of Postgres, runs migrations, trains the ML models if missing, installs frontend dependencies, and launches both servers.
+
+This works because every model uses SQLAlchemy's generic `Enum`/`DateTime(timezone=True)` types rather than Postgres-only ones (the same property that lets the test suite run against in-memory SQLite — see [testing.md](testing.md)) — verified directly: migrations, the API, and a full simulator run all work correctly against plain SQLite with zero code changes, just a different `DATABASE_URL`.
+
+Use this path when Docker isn't available (e.g., virtualization/WSL2 not supported on the machine) or installing Postgres is more setup than wanted for a one-off run. Docker Compose (below) remains the closer-to-production path since it uses the real Postgres the spec calls for.
+
 ## Local development (Docker Compose)
 
 ```bash

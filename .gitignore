@@ -16,6 +16,9 @@ frontend/vite.config.d.ts
 *.joblib
 ml/models/*.pkl
 
+# created by start.bat's no-Docker/no-Postgres SQLite path
+backend/dev.db
+
 .DS_Store
 *.log
 .pytest_cache/
