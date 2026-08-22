@@ -1,0 +1,3 @@
+# Only needed for live packet capture (collector/collectors/live_collector.py).
+# Dataset ingestion and the simulator use the backend's own dependencies.
+scapy==2.6.1

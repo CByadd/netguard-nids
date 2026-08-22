@@ -1,0 +1,30 @@
+{
+  "model_name": "isolation_forest",
+  "version": "1.0.0",
+  "training_dataset": "synthetic-v1 normal-only traffic (n=250, seed=42) \u2014 see ml/datasets/synthetic.py; NOT a real-world dataset, see docs/ml.md",
+  "training_date": "2026-08-21T02:00:29.323140+00:00",
+  "feature_list": [
+    "packets_per_second",
+    "bytes_per_second",
+    "unique_destination_ports",
+    "unique_destination_addresses",
+    "failed_connection_ratio",
+    "connection_frequency",
+    "flow_duration",
+    "tcp_ratio",
+    "udp_ratio",
+    "other_protocol_ratio"
+  ],
+  "evaluation_metrics": {
+    "contamination": 0.05,
+    "anomaly_flag_rate_by_class": {
+      "normal": 0.07,
+      "port_scan": 1.0,
+      "brute_force": 0.98,
+      "dos": 1.0
+    },
+    "note": "normal's flag rate should track ~contamination; attack classes should be flagged far more often. This is not a precision/recall metric \u2014 Isolation Forest is unsupervised."
+  },
+  "model_file": "isolation_forest_v1.0.0.joblib",
+  "preprocessing": "ml.preprocessing.vectorize.vectorize"
+}

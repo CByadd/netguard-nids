@@ -1,0 +1,19 @@
+fastapi==0.115.0
+uvicorn[standard]==0.30.6
+pydantic==2.9.2
+pydantic-settings==2.5.2
+sqlalchemy==2.0.35
+psycopg[binary]==3.2.2
+alembic==1.13.2
+pytest==8.3.3
+httpx==0.27.2
+
+numpy==2.1.1
+scikit-learn==1.5.2
+joblib==1.4.2
+
+# Only used by collector/collectors/live_collector.py and its tests — not
+# imported by the API. Kept in this shared dev venv for convenience; see
+# collector/requirements.txt for the minimal set needed to deploy the
+# collector standalone on a separate capture host.
+scapy==2.6.1

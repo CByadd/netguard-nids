@@ -1,0 +1,87 @@
+{
+  "model_name": "random_forest",
+  "version": "1.0.0",
+  "training_dataset": "synthetic-v1 (n_per_class=250, seed=42) \u2014 see ml/datasets/synthetic.py; NOT a real-world dataset, see docs/ml.md for limitations",
+  "training_date": "2026-08-21T06:38:24.261537+00:00",
+  "feature_list": [
+    "packets_per_second",
+    "bytes_per_second",
+    "unique_destination_ports",
+    "unique_destination_addresses",
+    "failed_connection_ratio",
+    "connection_frequency",
+    "flow_duration",
+    "tcp_ratio",
+    "udp_ratio",
+    "other_protocol_ratio"
+  ],
+  "classes": [
+    "normal",
+    "port_scan",
+    "brute_force",
+    "dos"
+  ],
+  "evaluation_metrics": {
+    "macro_precision": 1.0,
+    "macro_recall": 1.0,
+    "macro_f1": 1.0,
+    "macro_roc_auc_ovr": 1.0,
+    "per_class": {
+      "normal": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "port_scan": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "brute_force": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "dos": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      }
+    },
+    "confusion_matrix": [
+      [
+        63,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        62,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        63,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        62
+      ]
+    ],
+    "confusion_matrix_labels": [
+      "normal",
+      "port_scan",
+      "brute_force",
+      "dos"
+    ],
+    "test_set_size": 250
+  },
+  "model_file": "random_forest_v1.0.0.joblib",
+  "preprocessing": "ml.preprocessing.vectorize.vectorize"
+}
