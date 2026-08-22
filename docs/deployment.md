@@ -73,9 +73,14 @@ See [docs/database.md](database.md) for a note on why the initial migration's `d
 ```bash
 pip install -r collector/requirements.txt
 python collector/collectors/live_collector.py --interface eth0
+# or omit --interface (or pass "auto") to use scapy's default —
+# the interface on the machine's default route
+python collector/collectors/live_collector.py
 ```
 
-If capture can't start (missing privileges, bad interface, scapy not installed), it logs why and exits — the API, dashboard, and everything else keep running unaffected.
+On Windows, `start_live_capture.bat` wraps this: it self-elevates via a UAC prompt, auto-detects the interface, and — importantly — runs with `cwd=backend` so a relative SQLite `DATABASE_URL` resolves to the exact same database file the running backend server uses (running it from a different working directory would silently write to a different, invisible SQLite file).
+
+If capture can't start (missing privileges, bad interface, scapy not installed), it logs why and exits — the API, dashboard, and everything else keep running unaffected. On Windows specifically, scapy raises a plain `RuntimeError` (not `OSError`) when Npcap isn't installed; this is caught with a message pointing at the Npcap installer, found by testing against a real Windows machine without Npcap rather than by mocking.
 
 ## Security posture
 

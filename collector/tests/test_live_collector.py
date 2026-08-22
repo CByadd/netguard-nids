@@ -9,6 +9,7 @@ from collector.collectors.live_collector import (
     FlowAccumulator,
     _accumulate,
     _flow_key,
+    _resolve_interface,
     capture_flows,
     group_by_source,
 )
@@ -71,6 +72,26 @@ def test_duration_is_zero_when_never_seen():
     assert FlowAccumulator().duration() == 0.0
 
 
+def test_resolve_interface_passes_through_an_explicit_name():
+    assert _resolve_interface("eth0") == "eth0"
+
+
+@pytest.mark.parametrize("requested", [None, "auto", "AUTO"])
+def test_resolve_interface_auto_detects_via_scapy_default(requested):
+    from scapy.all import conf
+
+    assert _resolve_interface(requested) == conf.iface
+
+
+def test_resolve_interface_fails_safely_if_autodetect_raises(monkeypatch):
+    def raise_error():
+        raise RuntimeError("no default route")
+
+    monkeypatch.setattr(live_collector, "_default_interface", raise_error)
+    with pytest.raises(CollectorUnavailable, match="Could not auto-detect"):
+        _resolve_interface(None)
+
+
 def test_capture_flows_fails_safely_without_scapy(monkeypatch):
     monkeypatch.setattr(live_collector, "SCAPY_AVAILABLE", False)
     with pytest.raises(CollectorUnavailable, match="scapy is not installed"):
@@ -93,6 +114,21 @@ def test_capture_flows_fails_safely_on_bad_interface(monkeypatch):
     monkeypatch.setattr(live_collector, "sniff", raise_os_error)
     with pytest.raises(CollectorUnavailable, match="Could not open interface"):
         capture_flows("not-a-real-interface", 1.0)
+
+
+def test_capture_flows_fails_safely_when_npcap_missing(monkeypatch):
+    # This is scapy's *actual* real-world exception type on Windows without
+    # Npcap installed (a plain RuntimeError, not OSError/Scapy_Exception) —
+    # caught by testing against this real machine, which has no Npcap.
+    def raise_no_npcap(**kwargs):
+        raise RuntimeError(
+            "Sniffing and sending packets is not available at layer 2: "
+            "winpcap is not installed."
+        )
+
+    monkeypatch.setattr(live_collector, "sniff", raise_no_npcap)
+    with pytest.raises(CollectorUnavailable, match="Npcap"):
+        capture_flows("eth0", 1.0)
 
 
 def test_group_by_source_groups_multiple_flows_from_same_source():

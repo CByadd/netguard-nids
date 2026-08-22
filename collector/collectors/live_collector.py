@@ -12,7 +12,9 @@ can't start for any reason (scapy missing, no permission, bad interface),
 this fails safely: it logs why and stops, it does not crash or silently
 fake data (spec section 20).
 
-Usage: python collector/collectors/live_collector.py --interface eth0
+Usage:
+    python collector/collectors/live_collector.py                # auto-picks an interface
+    python collector/collectors/live_collector.py --interface eth0
 """
 
 import argparse
@@ -100,14 +102,35 @@ def _accumulate(pkt, flows: dict[FlowKey, FlowAccumulator]) -> None:
         acc.flags_seen.update(flags)
 
 
-def capture_flows(interface: str, window_seconds: float) -> dict[FlowKey, FlowAccumulator]:
-    """Capture for `window_seconds` on `interface`. Raises
-    CollectorUnavailable on any failure to start capture."""
+def _default_interface() -> str:
+    from scapy.all import conf
+
+    return conf.iface
+
+
+def _resolve_interface(interface: str | None) -> str:
+    """None (or the literal 'auto') picks scapy's own default interface —
+    the one on the machine's default route — instead of requiring the
+    caller to already know an OS-specific device name."""
+    if interface and interface.lower() != "auto":
+        return interface
+
+    try:
+        return _default_interface()
+    except Exception as exc:
+        raise CollectorUnavailable(f"Could not auto-detect a network interface: {exc}") from exc
+
+
+def capture_flows(interface: str | None, window_seconds: float) -> dict[FlowKey, FlowAccumulator]:
+    """Capture for `window_seconds` on `interface` (None/'auto' picks
+    scapy's default). Raises CollectorUnavailable on any failure to start
+    capture."""
     if not SCAPY_AVAILABLE:
         raise CollectorUnavailable(
             "scapy is not installed — run `pip install -r collector/requirements.txt`"
         )
 
+    interface = _resolve_interface(interface)
     flows: dict[FlowKey, FlowAccumulator] = defaultdict(FlowAccumulator)
     try:
         sniff(iface=interface, timeout=window_seconds, prn=lambda p: _accumulate(p, flows), store=False)
@@ -121,6 +144,16 @@ def capture_flows(interface: str, window_seconds: float) -> dict[FlowKey, FlowAc
         raise CollectorUnavailable(f"Could not open interface '{interface}': {exc}") from exc
     except Scapy_Exception as exc:
         raise CollectorUnavailable(str(exc)) from exc
+    except RuntimeError as exc:
+        # Scapy raises a plain RuntimeError (not OSError/Scapy_Exception) on
+        # Windows when Npcap/WinPcap isn't installed — the single most
+        # likely first-run failure on a fresh Windows machine, so it gets
+        # its own message rather than falling through uncaught.
+        raise CollectorUnavailable(
+            f"Could not start capture on '{interface}': {exc}. On Windows this "
+            f"usually means Npcap isn't installed — see https://npcap.com/#download "
+            f"(check 'Install Npcap in WinPcap API-compatible mode')."
+        ) from exc
 
     return flows
 
@@ -158,7 +191,7 @@ def group_by_source(flows: dict[FlowKey, FlowAccumulator]) -> dict[str, list]:
     return by_source
 
 
-def run(interface: str, window_seconds: float = 5.0) -> None:
+def run(interface: str | None, window_seconds: float = 5.0) -> None:
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "backend"))
 
@@ -189,7 +222,12 @@ def run(interface: str, window_seconds: float = 5.0) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--interface", required=True, help="Network interface to capture on")
+    parser.add_argument(
+        "--interface",
+        default=None,
+        help="Network interface to capture on. Omit or pass 'auto' to use "
+        "scapy's default (the interface on the machine's default route).",
+    )
     parser.add_argument("--window-seconds", type=float, default=5.0)
     args = parser.parse_args()
 

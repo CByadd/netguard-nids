@@ -23,6 +23,13 @@ Built in this order. Each phase must have passing tests before the next begins.
 - [x] Phase 19 — Testing and evaluation
 - [x] Phase 20 — Documentation, deployment, final cleanup
 
+## Post-handoff additions
+
+- `start.bat` — a no-Docker, no-Postgres path for machines that can't run Docker Desktop (e.g. no WSL2/virtualization support). Automates venv + dependency setup, points `DATABASE_URL` at local SQLite instead of Postgres, runs migrations, trains ML models if missing, and launches both servers. Verified: migrations, the API, and a full simulator run all work correctly against plain SQLite with zero code changes — only a different `DATABASE_URL`, since every model already used SQLAlchemy's generic `Enum`/`DateTime(timezone=True)` types rather than Postgres-only ones (the same property the in-memory-SQLite test suite already relied on).
+- `start_live_capture.bat` — one-click live packet capture: self-elevates via a UAC prompt (packet capture needs Administrator, same as any other capture tool), auto-detects the active network interface (`collector/collectors/live_collector.py --interface auto`, new — previously required knowing an OS-specific device name upfront), and runs with `cwd=backend` specifically so a relative SQLite `DATABASE_URL` resolves to the *same* database file the running backend uses (getting this wrong would've silently written captured traffic into a different, invisible database file).
+- **Found and fixed a real bug by testing against actual hardware, not just mocks**: on this real Windows machine (no Npcap installed — the exact state a fresh machine would be in), `capture_flows()` crashed with an unhandled `RuntimeError` instead of failing safely. Scapy raises a plain `RuntimeError` here, not `OSError`/`Scapy_Exception` as the existing except clauses assumed. This was a real gap in the "fails safely" guarantee the docs and tests claimed — the mocked permission/OSError tests never would have caught it. Fixed with a specific except clause and an actionable Npcap-install message; added a regression test using scapy's actual real-world error string, not a synthetic one.
+- 6 new collector tests (auto-interface resolution, the fallback-failure path, and the Npcap regression) — 117 backend/collector tests total, all passing.
+
 ## Phase 20 notes
 
 - Wrote the remaining docs from section 27's list: `docs/testing.md`, `docs/deployment.md`. Expanded the root `README.md` into a real index (quickstart, doc table, security checklist) instead of the Phase 1 stub.

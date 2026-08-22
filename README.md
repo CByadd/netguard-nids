@@ -21,6 +21,10 @@ docker compose up --build
 
 Either way, the database starts empty. Populate it with the real pipeline's own output — click a scenario button in the dashboard's "Demo Mode" panel, or run `python scripts/seed_dev_data.py` (inside the backend container if using Docker: `docker exec <backend-container-name> python scripts/seed_dev_data.py`).
 
+### Real live traffic (optional)
+
+To detect *actual* network traffic instead of simulated scenarios, double-click [`start_live_capture.bat`](start_live_capture.bat) (after `start.bat` has set things up). It needs [Npcap](https://npcap.com/#download) installed first, then self-elevates (packet capture always needs Administrator) and auto-detects your active network interface — no manual configuration. It feeds into the same database and detection pipeline as everything else; see [docs/deployment.md](docs/deployment.md) for details.
+
 ## Development (without Docker)
 
 Backend:
