@@ -238,16 +238,50 @@ def run(interface: str | None, window_seconds: float = 5.0) -> None:
             db.close()
 
 
+def list_interfaces() -> None:
+    """Prints every interface scapy can see, with its IP(s) — auto-detection
+    (conf.iface / conf.route) picks a single "default" interface, but on a
+    machine with several real + virtual adapters (VPN, Docker, WSL, a
+    disconnected Wi-Fi card that's still nominally "up") that guess can be
+    wrong. This gives an easy way to find the right one to pass explicitly.
+    """
+    if not SCAPY_AVAILABLE:
+        print("scapy is not installed — run `pip install -r collector/requirements.txt`")
+        return
+
+    from scapy.all import get_if_list
+
+    try:
+        from scapy.arch.windows import get_windows_if_list
+
+        for iface in get_windows_if_list():
+            print(f"{iface.get('name')!r}  ips={iface.get('ips')}")
+    except ImportError:
+        for name in get_if_list():
+            print(repr(name))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--interface",
         default=None,
         help="Network interface to capture on. Omit or pass 'auto' to use "
-        "scapy's default (the interface on the machine's default route).",
+        "scapy's default (the interface on the machine's default route) — "
+        "if that picks the wrong one, run with --list-interfaces to see "
+        "your options and pass the right name explicitly.",
     )
     parser.add_argument("--window-seconds", type=float, default=5.0)
+    parser.add_argument(
+        "--list-interfaces",
+        action="store_true",
+        help="List available network interfaces (with their IPs) and exit.",
+    )
     args = parser.parse_args()
+
+    if args.list_interfaces:
+        list_interfaces()
+        return
 
     logging.basicConfig(level=logging.INFO)
     run(args.interface, args.window_seconds)

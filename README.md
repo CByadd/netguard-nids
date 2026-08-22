@@ -64,6 +64,7 @@ or individually — see [docs/testing.md](docs/testing.md) for the full breakdow
 
 | Doc | Covers |
 |---|---|
+| [user-guide.md](docs/user-guide.md) | **Start here if you're using or evaluating the app** — what each page shows, how to read severity/confidence/risk score, Demo Mode |
 | [architecture.md](docs/architecture.md) | Pipeline diagram, component boundaries, why they're split this way |
 | [database.md](docs/database.md) | Schema, migrations, a real Postgres-enum-type bug that was found and fixed |
 | [detection-engine.md](docs/detection-engine.md) | The 4 rules, their evidence/confidence model |
