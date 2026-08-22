@@ -108,12 +108,24 @@ def _default_interface() -> str:
     return conf.iface
 
 
-def _resolve_interface(interface: str | None) -> str:
+def _resolve_interface(interface):
     """None (or the literal 'auto') picks scapy's own default interface —
     the one on the machine's default route — instead of requiring the
-    caller to already know an OS-specific device name."""
-    if interface and interface.lower() != "auto":
-        return interface
+    caller to already know an OS-specific device name.
+
+    On Windows, scapy's default interface (conf.iface) is a rich interface
+    object, not a plain string — this must stay idempotent when called
+    again on an already-resolved value (run() resolves once, then
+    capture_flows() resolves again defensively on every loop iteration),
+    so only strings are inspected for the 'auto' literal.
+    """
+    if interface is None:
+        pass
+    elif isinstance(interface, str):
+        if interface.lower() != "auto":
+            return interface
+    else:
+        return interface  # already a resolved (non-string) interface object
 
     try:
         return _default_interface()
@@ -199,10 +211,16 @@ def run(interface: str | None, window_seconds: float = 5.0) -> None:
     from app.models.enums import TrafficSource
     from app.services.detection_pipeline import process_window
 
-    logger.info("Starting live capture on '%s' (%.1fs windows)", interface, window_seconds)
+    try:
+        resolved_interface = _resolve_interface(interface)
+    except CollectorUnavailable as exc:
+        logger.error("Live capture unavailable, stopping collector: %s", exc)
+        return
+
+    logger.info("Starting live capture on '%s' (%.1fs windows)", resolved_interface, window_seconds)
     while True:
         try:
-            flows = capture_flows(interface, window_seconds)
+            flows = capture_flows(resolved_interface, window_seconds)
         except CollectorUnavailable as exc:
             logger.error("Live capture unavailable, stopping collector: %s", exc)
             logger.error("The rest of the application is unaffected — this process only feeds live telemetry.")

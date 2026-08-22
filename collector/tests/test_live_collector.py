@@ -83,6 +83,19 @@ def test_resolve_interface_auto_detects_via_scapy_default(requested):
     assert _resolve_interface(requested) == conf.iface
 
 
+def test_resolve_interface_is_idempotent_on_a_non_string_object():
+    # On Windows, scapy's default interface (conf.iface) is a rich object,
+    # not a plain string. run() resolves once and capture_flows() resolves
+    # again defensively on every loop iteration — passing that object back
+    # in must not crash trying to call .lower() on it.
+    class FakeWindowsInterface:
+        def __repr__(self):
+            return "NPF_{fake-guid}"
+
+    fake_interface = FakeWindowsInterface()
+    assert _resolve_interface(fake_interface) is fake_interface
+
+
 def test_resolve_interface_fails_safely_if_autodetect_raises(monkeypatch):
     def raise_error():
         raise RuntimeError("no default route")
